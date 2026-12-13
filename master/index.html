@@ -115,6 +115,12 @@ main{max-width:980px;margin:0 auto;padding:18px 14px 70px}
 .src{background:#fff;border:2px solid var(--ink);border-radius:6px;padding:10px 14px;font-size:18px;margin-bottom:12px;line-height:1.6}
 footer{text-align:center;color:#8a7a62;font-size:13px;padding:20px}
 
+.notice{max-width:640px;margin:12px auto 4px;text-align:left;background:#FFF6DC;border:3px solid #E0A100;border-radius:16px;padding:10px 16px;font-size:17px;line-height:1.5}
+.notice>b{font-family:'Jua';font-size:21px;color:#7B4A1E}
+.notice ol{margin:4px 0 4px 20px;padding:0}.notice li b{color:#C2452D}
+.notice .nh{font-family:'Jua';font-size:18px;color:#2F5D50}
+.subnote{font-size:18px;color:#C2452D;margin:10px 0 0}
+
 </style>
 </head>
 <body>
@@ -447,10 +453,11 @@ function home(){
   <div class="big">세계 탐험 마스터</div>
   <p>유럽 · 아프리카 · 아메리카를 탐험한 여러분, 마지막 도전이에요!</p>
   <p class="muted">난이도를 골라 몇 번이든 도전하고, 마음에 드는 기록을 <b>제출</b>하세요. 🏅 8개 이상 맞히면 배지!</p>
-  <div class="idbox"><input id="sid" placeholder="학번" inputmode="numeric" value="${esc(L.sid||'')}" autocomplete="off"><input id="sname" placeholder="이름" value="${esc(L.name||'')}" autocomplete="off"></div>
+  <div class="notice"><b>📋 생기부 반영 안내</b><ol><li><b>학번 4자리와 이름을 정확히</b> 쓰세요. 틀리면 내 기록으로 인정되지 않아요.</li><li>한 판이 끝나면 <b>📮 제출하기</b>를 눌러 <b>"제출 완료! 🎉"</b>가 떠야 생기부에 반영돼요.</li><li>여러 번 도전하고 제출할 수 있어요. 제출한 기록 중 <b>최고 점수</b>가 반영돼요.</li></ol><div class="nh">💡 힌트는 한 판에 3번! (점수는 깎이지 않아요)</div></div>
+  <div class="idbox"><input id="sid" placeholder="학번 4자리" maxlength="4" inputmode="numeric" value="${esc(L.sid||'')}" autocomplete="off"><input id="sname" placeholder="이름" value="${esc(L.name||'')}" autocomplete="off"></div>
  </div>
  <div class="tasks">${['위치','특징'].map(taskCard).join('')}</div>
- <div class="card muted" style="margin-top:16px">💡 한 판은 10문제예요. 매번 다른 문제가 나와요. 힌트는 한 판에 3번 쓸 수 있어요(점수는 깎이지 않아요).</div>`;
+ <div class="card muted" style="margin-top:16px">💡 한 판은 10문제예요. 매번 다른 문제가 나와요.</div>`;
  ['sid','sname'].forEach(i=>$('#'+i).addEventListener('input',()=>{$('#'+i).classList.remove('need');DB.last={sid:$('#sid').value.trim(),name:$('#sname').value.trim()};save();refreshRecs()}));
  $$('.lvl').forEach(b=>b.onclick=()=>start(b.dataset.t,+b.dataset.l));
  refreshRecs();
@@ -467,7 +474,10 @@ function recHTML(t){
 function refreshRecs(){['위치','특징'].forEach(t=>{const el=$('#rec-'+t);if(el)el.innerHTML=recHTML(t);for(let l=0;l<3;l++){const s=$(`#st-${t}-${l}`);if(s){const ok=user()[t].some(r=>r.lv===l&&r.score>=8);s.textContent=ok?'🏅':''}}});bindRecs();who()}
 function bindRecs(){$$('.rec .sb').forEach(b=>b.onclick=()=>submit(b.dataset.t,+b.dataset.i))}
 function who(){const L=DB.last||{};$('#who').textContent=L.sid&&L.name?`${L.sid} ${L.name}`:''}
-function needId(){const a=$('#sid'),b=$('#sname');let ok=true;[a,b].forEach(x=>{if(!x.value.trim()){x.classList.add('need');ok=false}});if(!ok){toast('먼저 학번과 이름을 써 주세요 ✏️');(a.value.trim()?b:a).focus()}return ok}
+const SIDOK=v=>/^\d{4}$/.test(v);
+function needId(){const a=$('#sid'),b=$('#sname');const sa=a.value.trim(),sb=b.value.trim();
+ if(!SIDOK(sa)){a.classList.add('need');toast(sa?'학번 4자리를 다시 확인해 주세요 (예: 1101) ✏️':'먼저 학번과 이름을 써 주세요 ✏️');a.focus();return false}
+ if(sb.length<2){b.classList.add('need');toast('이름을 정확히 써 주세요 ✏️');b.focus();return false}return true}
 
 /* ================= 게임 ================= */
 let G=null;
@@ -548,13 +558,14 @@ function finish(){
   ${hi?`<div class="stamp"><div><div class="e">${['🥉','🥈','🥇'][G.lv]}</div>${BADGE[G.lv].slice(3)}<br>${LVN[G.lv]} 통과!</div></div>`:`<p class="jua" style="font-size:22px">8개 이상이면 배지를 받아요. 다시 도전해 볼까요? 💪</p>`}
   <p class="muted">힌트 ${used}번 사용</p>
   ${wrong.length?`<div class="wl"><b>다시 볼 문제</b><ul>${wrong.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>`:'<p class="jua" style="font-size:22px;color:var(--green)">🎉 모두 맞혔어요!</p>'}
+  <p class="subnote">⚠️ <b>제출해야</b> 생기부에 반영돼요! (학번 ${esc((DB.last||{}).sid||'')} · ${esc((DB.last||{}).name||'')})</p>
   <div class="btnrow"><button class="btn pri" id="sub">📮 이 기록 제출하기</button><button class="btn" id="again">🔁 같은 난이도 다시</button>${G.lv<2&&hi?`<button class="btn gr" id="up">⬆️ ${LVN[G.lv+1]} 도전</button>`:''}<button class="btn" id="hm">🏠 처음으로</button></div></div>`;
  $('#sub').onclick=()=>submit(G.t,idx);$('#again').onclick=()=>start(G.t,G.lv);$('#hm').onclick=home;if($('#up'))$('#up').onclick=()=>start(G.t,G.lv+1);
 }
 
 /* ================= 제출 ================= */
 function submit(t,i){
- const L=DB.last||{};if(!L.sid||!L.name){home();toast('학번과 이름을 먼저 써 주세요');return}
+ const L=DB.last||{};if(!SIDOK(L.sid||'')||!L.name||L.name.length<2){home();setTimeout(()=>needId(),50);return}
  const R=user()[t],r=R[i];
  const hist=R.map((x,k)=>`${k+1}회 ${LVN[x.lv]} ${x.score}`).join(' · ');
  const subs=R.filter((x,k)=>x.sub||k===i);const best=subs.reduce((a,b)=>(b.score>a.score||(b.score===a.score&&b.lv>a.lv))?b:a);
